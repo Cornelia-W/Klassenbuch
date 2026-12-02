@@ -83,6 +83,16 @@ textarea{width:100%;resize:vertical}label.lb{display:flex;flex-direction:column;
 .zat{font-style:normal;font-size:11px;font-weight:700;background:var(--hi);color:#1b2233;border-radius:6px;padding:1px 5px;margin-left:4px}
 .zabox{background:var(--hiBg);border:1px solid #d4a800;border-radius:14px;padding:12px 16px;margin-bottom:16px}.zabox ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
 .zabox li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid rgba(0,0,0,.08);padding-top:6px}
+.edcard{border:2px solid var(--blue)}.edcard h4{margin:18px 0 8px;font-size:15px}.edt{min-width:560px}.edt td{padding:5px 6px;vertical-align:middle}.edt input[type=text]{width:100%}.edt select,.edt input{min-height:40px}
+.addrow{margin-top:8px}.chip .x{border:0}
+.tbox{text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px 16px}
+.tbox:fullscreen{display:grid;place-content:center;border-radius:0}
+.ring{position:relative;width:min(78vw,420px);aspect-ratio:1;margin:0 auto}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tdisp{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(56px,14vw,112px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.tdisp small{display:block;font-size:15px;font-weight:500;color:var(--mute);letter-spacing:0}
+.tbox.low .tdisp{color:#b26b00}.tbox.done .tdisp{color:var(--red)}.tbox.done{animation:flash 1s steps(2) 6}
+@keyframes flash{50%{background:var(--redBg)}}
+.presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.presets .btn{min-width:72px}
 .exbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .result .who{font-size:clamp(32px,6vw,48px);font-weight:700;line-height:1.05;margin:4px 0 12px;color:var(--blue)}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -102,9 +112,9 @@ td.hot{color:var(--red);font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
-<header><div class="top"><h1>Klassenbuch<small>Hausaufgaben · Glücksrad · Gruppen</small></h1>
+<header><div class="top"><h1>Klassenbuch<small>Hausaufgaben · Glücksrad · Gruppen · Timer</small></h1>
 <div class="cls"><select id="clsSel" aria-label="Klasse wählen"></select><button class="hbtn" data-act="bakfile" title="Sicherungsdatei speichern">Sichern</button><span id="status">Lädt …</span></div></div><input type="file" id="bakin" accept=".json,application/json,text/plain" hidden>
-<nav id="tabs"><a href="#stunde" data-v="stunde">Stundenbeginn</a><a href="#rad" data-v="rad">Glücksrad</a><a href="#gruppen" data-v="gruppen">Gruppen</a><a href="#bericht" data-v="bericht">Bericht</a><a href="#klasse" data-v="klasse">Klasse &amp; Sitzplan</a></nav></header>
+<nav id="tabs"><a href="#stunde" data-v="stunde">Stundenbeginn</a><a href="#rad" data-v="rad">Glücksrad</a><a href="#gruppen" data-v="gruppen">Gruppen</a><a href="#bericht" data-v="bericht">Bericht</a><a href="#timer" data-v="timer" id="tabtimer">Timer</a><a href="#klasse" data-v="klasse">Klasse &amp; Sitzplan</a></nav></header>
 <main id="main"><p class="sub">Daten werden geladen …</p></main>
 <div id="modal" hidden></div><div id="toast" role="status"></div>
 <script>
@@ -200,8 +210,8 @@ function render(){
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
  const c=C();const m=$('#main');const ms=missing(c);const bn=(note?`<div class="banner">${esc(note)}</div>`:'')+(ms&&view!=='klasse'?`<div class="banner">Kürzel-Modus: Auf diesem Gerät fehlen ${ms} Namen – es werden die Kürzel angezeigt. <a href="#klasse">Namensliste einfügen</a></div>`:'');
  if(mode==='loading'){m.innerHTML='<p class="sub">Daten werden geladen …</p>';return;}
- if(!c&&view!=='klasse'){m.innerHTML=bn+emptyState();return;}
- m.innerHTML=bn+({stunde:vStunde,rad:vRad,gruppen:vGruppen,bericht:vBericht,klasse:vKlasse}[view])(c);
+ if(!c&&view!=='klasse'&&view!=='timer'){m.innerHTML=bn+emptyState();return;}
+ m.innerHTML=bn+({stunde:vStunde,rad:vRad,gruppen:vGruppen,bericht:vBericht,timer:vTimer,klasse:vKlasse}[view])(c);
 }
 function emptyState(){return`<div class="card empty-state"><h2>Noch keine Klasse angelegt</h2><p class="sub">Lege deine erste Klasse an, trage die Schüler ein und setze sie in den Sitzplan.</p>
  <div class="row" style="justify-content:center"><a class="btn pri" href="#klasse" style="text-decoration:none;display:inline-flex;align-items:center">Klasse anlegen</a><button class="btn" data-act="sample">Beispielklasse ausprobieren</button><button class="btn" data-act="bakload">Sicherungsdatei laden</button></div></div>`;}
@@ -278,6 +288,43 @@ function vGruppen(c){const act=c.students.filter(s=>!gex.has(s.id)),hist=glist(c
  ${gex.size?'<button class="btn sm" data-act="gall" style="margin-top:8px">Alle wieder dabei</button>':''}</details></div>
  ${gres?`<div class="card"><div class="row between" style="margin-bottom:12px"><h3 style="margin:0">Einteilung</h3><div class="row"><button class="btn sm" data-act="gcopy">Kopieren</button><button class="btn sm pri" data-act="gsave">Mit Datum speichern</button></div></div>${gcards(gres)}</div>`:''}
  <div class="card"><h3>Gespeicherte Einteilungen</h3>${hist.length?hist.map(h=>`<details class="ghist"><summary><strong>${fmtDay(h.d)}</strong> · ${esc(h.t)} · ${h.groups.length} Gruppen${h.note?' – '+esc(h.note):''}</summary>${gcards(h.groups.map(m=>m.map(x=>stu(c,x.sid)?x.sid:x.name)))}<button class="btn sm warn" data-act="gdel" data-id="${h.id}" style="margin-top:8px">Löschen</button></details>`).join(''):'<p class="sub">Noch keine gespeichert.</p>'}</div>`;}
+let edAdd=isoDay();
+function editor(c,s,R){if(!s)return'';const sid=s.id,rows=R.filter(([,D])=>D[sid]),pk=picks(c).filter(p=>p.sid===sid).sort((a,b)=>(a.d+a.t)<(b.d+b.t)?1:-1);
+ const sel=(f,v,opts)=>`<select class="ed" data-f="${f}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;
+ const tr=rows.slice().reverse().map(([d,D])=>{const e=D[sid],hw=forgot(e)?'no':e.hw==='ok'?'ok':'',z=e.za;
+  return`<tr data-d="${d}" data-sid="${sid}"><td><input type="date" class="ed" data-f="date" value="${d}" aria-label="Datum"></td><td>${sel('hw',hw,[['','–'],['ok','gemacht'],['no','vergessen']])}</td>
+  <td><input type="text" class="ed" data-f="zat" value="${esc(z?z.t:'')}" placeholder="${z?'Zusatzaufgabe':'keine'}" aria-label="Zusatzaufgabe"></td><td>${sel('zst',z?z.st:'',[['','keine'],['open','offen'],['done','erledigt'],['no','nicht erledigt']])}</td>
+  <td><button class="x" data-act="eddel" aria-label="Eintrag löschen">×</button></td></tr>`;}).join('');
+ return`<div class="card edcard" id="editor"><div class="row between"><h3 style="margin:0">Werte bearbeiten – ${esc(nm(s))}</h3><button class="btn sm" data-act="edclose">Schließen</button></div>
+ <p class="note">Änderungen werden sofort gespeichert und in Übersicht, Nacharbeits-Zähler und Verlauf übernommen.${rf||rt?' Es werden nur Einträge im gewählten Zeitraum gezeigt.':''}</p>
+ <h4>Hausaufgaben &amp; Zusatzaufgaben</h4><div class="scroll"><table class="edt"><thead><tr><th>Datum</th><th>Hausaufgabe</th><th>Zusatzaufgabe</th><th>Status</th><th></th></tr></thead><tbody>${tr||'<tr><td colspan="5" class="note">Keine Einträge.</td></tr>'}</tbody></table></div>
+ <div class="row addrow"><span class="note">Eintrag nachtragen:</span><input type="date" id="edAddD" value="${edAdd}" aria-label="Datum"><select id="edAddH" aria-label="Hausaufgabe"><option value="no">vergessen</option><option value="ok">gemacht</option></select><button class="btn sm pri" data-act="edadd" data-sid="${sid}">Hinzufügen</button></div>
+ <h4>Nacharbeit erledigt</h4><div class="chips">${resets(c,sid).map((d,i)=>`<span class="chip">${fmtDay(d)} <button class="x" style="min-width:30px;min-height:30px" data-act="edrdel" data-sid="${sid}" data-i="${i}" aria-label="Löschen">×</button></span>`).join('')||'<span class="note">noch nie</span>'}</div>
+ <div class="row addrow"><input type="date" id="edResD" value="${isoDay()}" aria-label="Datum"><button class="btn sm" data-act="edradd" data-sid="${sid}">Nacharbeit-Datum hinzufügen</button></div>
+ <h4>Glücksrad – drangekommen (${pk.length})</h4>${pk.length?`<div class="scroll"><table class="edt"><thead><tr><th>Datum</th><th>Uhrzeit</th><th>HA vorgestellt</th><th>Anlass</th><th></th></tr></thead><tbody>${pk.map(p=>`<tr data-pid="${p.id}"><td><input type="date" class="edp" data-f="d" value="${p.d}"></td><td><input type="text" class="edp" data-f="t" value="${esc(p.t)}" style="width:80px"></td><td><input type="checkbox" class="edp" data-f="ha" ${p.ha?'checked':''} aria-label="Hausaufgabe vorgestellt"></td><td><input type="text" class="edp" data-f="note" value="${esc(p.note||'')}"></td><td><button class="x" data-act="delpick" data-id="${p.id}" aria-label="Löschen">×</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Noch nie.</p>'}
+ <div class="row addrow"><span class="note">Nachtragen:</span><input type="date" id="edPickD" value="${isoDay()}" aria-label="Datum"><label><input type="checkbox" id="edPickHa"> HA vorgestellt</label><button class="btn sm" data-act="edpadd" data-sid="${sid}">Hinzufügen</button></div></div>`;}
+let T={mode:'timer',dur:300,left:300,end:0,run:false,sw:0,swStart:0,done:false,label:''},actx=null,tInt=null;
+const fmtT=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return(h?h+':'+pad(m):m)+':'+pad(x);};
+function tNow(){if(T.mode==='timer')return T.run?Math.max(0,(T.end-Date.now())/1000):T.left;return T.run?T.sw+(Date.now()-T.swStart)/1000:T.sw;}
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;for(let i=0;i<4;i++){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=i%2?660:880;o.connect(g);g.connect(actx.destination);const s0=t0+i*.35;g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.35,s0+.02);g.gain.linearRampToValueAtTime(0,s0+.3);o.start(s0);o.stop(s0+.32);}}catch(e){}}
+function tTick(){const v=tNow();if(T.mode==='timer'&&T.run&&v<=0){T.run=false;T.left=0;T.done=true;beep();setTimeout(beep,1600);if(view!=='timer')toast('Timer abgelaufen'+(T.label?': '+T.label:''));if(view==='timer')render();}
+ const d=$('#tdisp');if(d)d.firstChild.textContent=fmtT(v);const arc=$('#tarc');if(arc&&T.mode==='timer'){const f=T.dur?v/T.dur:0;arc.setAttribute('stroke-dashoffset',(1-f)*301.6);}
+ const b=$('#tbox');if(b){b.classList.toggle('low',T.mode==='timer'&&T.run&&v<=10);b.classList.toggle('done',T.done);}
+ const tab=$('#tabtimer');if(tab)tab.textContent=(T.run?'Timer '+fmtT(v):T.done?'Timer · Zeit um':'Timer');
+ if(!T.run&&tInt){clearInterval(tInt);tInt=null;}}
+function tStartInt(){if(!tInt)tInt=setInterval(tTick,250);}
+function vTimer(){const v=tNow(),isT=T.mode==='timer';
+ return`<h2>Timer</h2><p class="sub">Für Stillarbeit, Gruppenarbeit oder Tests. Läuft weiter, auch wenn du den Reiter wechselst.</p>
+ <div class="cols2"><div class="tbox ${T.done?'done':''}" id="tbox">
+ <div class="row" style="justify-content:center;margin-bottom:16px"><div class="seg" role="radiogroup" aria-label="Modus"><label><input type="radio" name="tmode" value="timer" ${isT?'checked':''}><span>Countdown</span></label><label><input type="radio" name="tmode" value="sw" ${isT?'':'checked'}><span>Stoppuhr</span></label></div></div>
+ <div class="ring">${isT?`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="none" stroke="var(--line)" stroke-width="3"/><circle id="tarc" cx="50" cy="50" r="48" fill="none" stroke="var(--blue)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="${(1-(T.dur?v/T.dur:0))*301.6}"/></svg>`:''}
+ <div class="tdisp" id="tdisp" role="timer" aria-live="off">${fmtT(v)}<small>${T.done?'Zeit ist um!':esc(T.label)||(isT?(T.run?'läuft':'bereit'):(T.run?'läuft':'Stoppuhr'))}</small></div></div>
+ <div class="row" style="justify-content:center;margin-top:18px">${T.run?'<button class="btn pri" data-act="tpause" style="min-width:140px;font-size:18px">Pause</button>':`<button class="btn pri" data-act="tstart" style="min-width:140px;font-size:18px">${(isT?v<T.dur&&v>0:T.sw>0)?'Weiter':'Start'}</button>`}
+ <button class="btn" data-act="treset">Zurücksetzen</button>${isT?'<button class="btn" data-act="tplus">+1 Min</button>':''}<button class="btn" data-act="tfull">Vollbild</button></div></div>
+ <div>${isT?`<div class="card"><h3>Dauer wählen</h3><div class="presets">${[1,2,3,5,10,15,20,30,45].map(m=>`<button class="btn ${T.dur===m*60?'pri':''}" data-act="tset" data-s="${m*60}">${m} Min</button>`).join('')}</div>
+ <div class="row" style="margin-top:14px;align-items:flex-end;justify-content:center"><label class="lb">Minuten<input type="number" id="tmin" min="0" max="180" value="${Math.floor(T.dur/60)}" style="width:100px"></label><label class="lb">Sekunden<input type="number" id="tsec" min="0" max="59" value="${T.dur%60}" style="width:100px"></label><button class="btn" data-act="tcustom">Übernehmen</button></div>
+ <label class="lb" style="margin-top:14px">Anzeige (optional)<input type="text" id="tlabel" value="${esc(T.label)}" placeholder="z. B. Gruppenarbeit Kreise"></label></div>`:''}
+ <div class="card"><h3>Tipps</h3><p class="note" style="margin:0">Am Ende ertönt ein Signalton – Lautstärke am Gerät prüfen. „Vollbild“ eignet sich für den Beamer. Die letzten 10 Sekunden werden orange, danach blinkt die Anzeige rot.</p></div></div></div>`;}
 function vBericht(c){
  const days=allDays(c),inR=d=>(!rf||d>=rf)&&(!rt||d<=rt),R=days.filter(([d])=>inR(d)),cnt={};
  const hac={};for(const p of picks(c))if(inR(p.d)){cnt[p.sid]=(cnt[p.sid]||0)+1;if(p.ha)hac[p.sid]=(hac[p.sid]||0)+1;}
@@ -291,9 +338,10 @@ function vBericht(c){
  <div class="card row" style="align-items:flex-end"><label class="lb">von<input type="date" id="rf" value="${rf}"></label><label class="lb">bis<input type="date" id="rt" value="${rt}"></label>
  <label class="lb">Schüler<select id="rs"><option value="">alle</option>${c.students.map(s=>`<option value="${s.id}" ${rs===s.id?'selected':''}>${esc(nm(s))}</option>`).join('')}</select></label>
  <span style="flex:1"></span><button class="btn" data-act="copycsv">Bericht kopieren (für Excel)</button></div>
- <div class="card"><h3>Übersicht</h3><table class="stack"><thead><tr><th>Name</th><th class="n">HA ✓</th><th class="n">HA ✗</th><th class="n">Zusatzaufg.</th><th class="n">Drangekommen</th><th class="n">HA vorgestellt</th><th class="n">seit Nacharbeit</th><th>Nacharbeit erledigt</th></tr></thead><tbody>
+ <div class="card"><h3>Übersicht</h3><table class="stack"><thead><tr><th>Name</th><th class="n">HA ✓</th><th class="n">HA ✗</th><th class="n">Zusatzaufg.</th><th class="n">Drangekommen</th><th class="n">HA vorgestellt</th><th class="n">seit Nacharbeit</th><th>Nacharbeit erledigt</th><th></th></tr></thead><tbody>
  ${rows.filter(x=>!rs||x.s.id===rs).map(x=>`<tr><td><strong>${esc(nm(x.s))}</strong></td><td class="n">${x.ok}</td><td class="n">${x.no}</td><td class="n">${x.za}${x.zn?` <span class="note">(${x.zn}× nicht erl.)</span>`:''}</td><td class="n">${cnt[x.s.id]||0}</td><td class="n">${hac[x.s.id]||0}</td>
- <td class="n ${x.cur>=c.thr?'hot':''}">${x.cur}/${c.thr}${x.cur>=c.thr?` <button class="btn sm" data-act="reset" data-sid="${x.s.id}">erledigt</button>`:''}</td><td>${resets(c,x.s.id).map(fmtDay).join(', ')}</td></tr>`).join('')||'<tr><td colspan="8">Keine Schüler.</td></tr>'}</tbody></table></div>
+ <td class="n ${x.cur>=c.thr?'hot':''}">${x.cur}/${c.thr}${x.cur>=c.thr?` <button class="btn sm" data-act="reset" data-sid="${x.s.id}">erledigt</button>`:''}</td><td>${resets(c,x.s.id).map(fmtDay).join(', ')}</td><td><button class="btn sm" data-act="edstu" data-sid="${x.s.id}">Bearbeiten</button></td></tr>`).join('')||'<tr><td colspan="9">Keine Schüler.</td></tr>'}</tbody></table>
+ <p class="note">Werte ändern: bei einem Schüler „Bearbeiten“ tippen – dann lassen sich alle Einträge mit Datum korrigieren, löschen oder nachtragen.</p></div>${rs?editor(c,stu(c,rs),R):''}
  <div class="card"><h3>Verlauf${rs?' – '+esc(nm(stu(c,rs))):''}</h3><div class="log">${list||'<p class="sub">Keine Einträge im Zeitraum.</p>'}</div></div>`;}
 
 function vKlasse(c){
@@ -410,6 +458,25 @@ Object.assign(handlers,{
  zastat(el){const c=C(),d=el.dataset.d,sid=el.dataset.sid,st=el.dataset.st,e={...entry(c,d,sid)};if(!e.za)return;
   e.za={...e.za,st};if(st==='open')delete e.za.cd;else e.za.cd=day;setEntry(c,d,sid,e);render();}
 });
+Object.assign(handlers,{
+ edstu(el){rs=el.dataset.sid;render();setTimeout(()=>{const e=$('#editor');if(e)e.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});},30);},
+ edclose(){rs='';render();},
+ eddel(el){const c=C(),r=el.closest('tr'),d=r.dataset.d,sid=r.dataset.sid;askYes('Eintrag löschen?',`<p>Eintrag vom ${fmtDay(d)} für ${esc(nm(stu(c,sid)))} löschen?</p>`,'Löschen').then(v=>{if(v){setEntry(c,d,sid,{});render();}});},
+ edadd(el){const c=C(),sid=el.dataset.sid,d=$('#edAddD').value,h=$('#edAddH').value;if(!d)return;edAdd=d;const e={...entry(c,d,sid)};delete e.mat;e.hw=h;setEntry(c,d,sid,e);render();toast('Eintrag für '+fmtDay(d)+' gespeichert.');},
+ edrdel(el){const c=C(),sid=el.dataset.sid,l=resets(c,sid).slice();l.splice(+el.dataset.i,1);c.resets[sid]=l;mark('classes');render();},
+ edradd(el){const c=C(),sid=el.dataset.sid,d=$('#edResD').value;if(!d)return;c.resets=c.resets||{};c.resets[sid]=[...resets(c,sid),d].sort();mark('classes');render();},
+ edpadd(el){const c=C(),sid=el.dataset.sid,d=$('#edPickD').value;if(!d)return;picks(c).push({id:'p'+uid(),sid,name:stu(c,sid).name,d,t:'--:--',ha:$('#edPickHa').checked,note:'nachgetragen'});mark('picks_'+c.id);render();}
+});
+Object.assign(handlers,{
+ tstart(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();}catch(e){}T.done=false;
+  if(T.mode==='timer'){if(T.left<=0)T.left=T.dur;T.end=Date.now()+T.left*1000;}else T.swStart=Date.now();T.run=true;tStartInt();render();tTick();},
+ tpause(){if(T.mode==='timer')T.left=tNow();else T.sw=tNow();T.run=false;render();tTick();},
+ treset(){T.run=false;T.done=false;T.left=T.dur;T.sw=0;render();tTick();},
+ tplus(){if(T.run)T.end+=60000;else T.left+=60;T.dur=Math.max(T.dur,Math.ceil(tNow()));T.done=false;render();tTick();if(T.run)tStartInt();},
+ tset(el){const sec=+el.dataset.s;T.dur=sec;if(!T.run){T.left=sec;T.done=false;}render();tTick();},
+ tcustom(){const sec=Math.max(0,(+$('#tmin').value||0)*60+Math.min(59,+$('#tsec').value||0));if(!sec)return toast('Bitte eine Dauer eingeben.');T.dur=sec;if(!T.run){T.left=sec;T.done=false;}render();tTick();},
+ tfull(){const b=$('#tbox');try{if(document.fullscreenElement)document.exitFullscreen();else{const r=(b.requestFullscreen||b.webkitRequestFullscreen).call(b);if(r&&r.catch)r.catch(()=>toast('Vollbild ist hier nicht möglich.'));}}catch(e){toast('Vollbild ist hier nicht möglich.');}}
+});
 function doReset(sid){const c=C();c.resets=c.resets||{};(c.resets[sid]=c.resets[sid]||[]).push(isoDay());mark('classes');render();toast('Nacharbeit erledigt – Zähler beginnt neu.');}
 function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}
 function spin(){const c=C();if(spinning||!c)return;wheelList=cands(c);if(!wheelList.length)return;result=null;spinning=true;render();
@@ -419,6 +486,14 @@ function spin(){const c=C();if(spinning||!c)return;wheelList=cands(c);if(!wheelL
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=handlers[el.dataset.act];if(f){e.preventDefault();f(el);}});
 document.addEventListener('change',e=>{const t=e.target,c=C();
+ if(c&&t.classList.contains('ed')&&t.closest('tr')){const r=t.closest('tr'),d=r.dataset.d,sid=r.dataset.sid,f=t.dataset.f;let x={...entry(c,d,sid)};
+  if(f==='hw'){delete x.mat;if(t.value)x.hw=t.value;else delete x.hw;}
+  else if(f==='zst'){if(!t.value)delete x.za;else x.za={...(x.za||{t:''}),st:t.value};if(x.za&&t.value==='open')delete x.za.cd;else if(x.za&&!x.za.cd)x.za.cd=d;}
+  else if(f==='zat'){const v=t.value.trim();if(x.za)x.za={...x.za,t:v};else if(v)x.za={t:v,st:'open'};}
+  else if(f==='date'){const nd=t.value;if(!nd||nd===d)return;const tgt=entry(c,nd,sid);setEntry(c,d,sid,{});x={...tgt,...x};setEntry(c,nd,sid,x);render();toast('Eintrag auf '+fmtDay(nd)+' verschoben.');return;}
+  if(!x.hw&&!x.mat&&!x.za){askYes('Eintrag leer','<p>Ohne Hausaufgabe und Zusatzaufgabe wird der Eintrag gelöscht.</p>','Löschen').then(v=>{if(v)setEntry(c,d,sid,{});render();});return;}
+  setEntry(c,d,sid,x);render();return;}
+ if(c&&t.classList.contains('edp')){const p=picks(c).find(q=>q.id===t.closest('tr').dataset.pid);if(!p)return;const f=t.dataset.f;p[f]=f==='ha'?t.checked:t.value.trim();mark('picks_'+c.id);render();return;}
  if(t.id==='bakin'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=parseBackup(String(r.result));}catch(x){toast('Diese Datei ist keine gültige Sicherung.');return;}
   const nC=d.classes.length,when=d.saved?new Date(d.saved).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'unbekannt';
   askYes('Sicherung laden?',`<p>Datei: <strong>${esc(f.name)}</strong><br>gespeichert: ${esc(when)} · ${nC} Klasse${nC===1?'':'n'}</p><p>Alle aktuellen Daten in der App werden durch diese Sicherung <strong>ersetzt</strong>.</p>`,'Laden & ersetzen').then(v=>{if(v){applyBackup(d);toast('Sicherung geladen.');}});};r.readAsText(f);return;}
@@ -427,6 +502,7 @@ document.addEventListener('change',e=>{const t=e.target,c=C();
  if(t.id==='rf'){rf=t.value;render();return;}if(t.id==='rt'){rt=t.value;render();return;}if(t.id==='rs'){rs=t.value;render();return;}
  if(t.id==='gn'){gn=Math.max(1,+t.value||1);gres=null;render();return;}if(t.name==='gm'){gm=t.value;gres=null;render();return;}
  if(t.id==='exAll'&&c){wcfg(c).exAll=t.checked;mark('classes');result=null;render();return;}
+ if(t.name==='tmode'){if(T.run)handlers.tpause();T.mode=t.value;T.done=false;render();tTick();return;}if(t.id==='tlabel'){T.label=t.value.trim();render();return;}
  if(t.id==='exAbs'){exAbs=t.checked;render();return;}if(t.id==='exPicked'){exPicked=t.checked;render();return;}
  if(!c)return;
  if(t.id==='cname'&&t.value.trim()){c.name=t.value.trim();mark('classes');render();}
@@ -435,10 +511,10 @@ document.addEventListener('change',e=>{const t=e.target,c=C();
  else if(t.id==='rows'||t.id==='cols'){c[t.id]=Math.max(1,Math.min(t.id==='rows'?10:12,+t.value||1));for(const k in c.seats){const[r,q]=k.split('-').map(Number);if(r>=c.rows||q>=c.cols)delete c.seats[k];}mark('classes');render();}
  else if(t.id==='board'){c.board=t.value;mark('classes');render();}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newcls')handlers.addclass();if(e.key==='Escape'&&!$('#modal').hidden){$('#modal').hidden=true;$('#modal').innerHTML='';}});
-function route(){const h=location.hash.slice(1);view=['stunde','rad','gruppen','bericht','klasse'].includes(h)?h:'stunde';render();}
+function route(){const h=location.hash.slice(1);view=['stunde','rad','gruppen','bericht','timer','klasse'].includes(h)?h:'stunde';render();}
 window.addEventListener('hashchange',route);
 
-async function boot(){view=(location.hash.slice(1))||'stunde';if(!['stunde','rad','gruppen','bericht','klasse'].includes(view))view='stunde';
+async function boot(){view=(location.hash.slice(1))||'stunde';if(!['stunde','rad','gruppen','bericht','timer','klasse'].includes(view))view='stunde';
  let db=null,user=null,id=null;
  try{if(window.claude&&claude.use)[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);}catch(e){}
  try{if(db&&user)id=await user.id();}catch(e){}
